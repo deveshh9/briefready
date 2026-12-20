@@ -1,0 +1,3 @@
+# Keep line endings identical on every platform so offsets and diffs stay stable.
+* text=auto eol=lf
+*.png binary
