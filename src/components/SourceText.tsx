@@ -36,10 +36,11 @@ export function SourceText({ raw, span }: Props): ReactNode {
       </div>
     );
   }
+  // The mark is keyed by its range, so the brief flash plays again for each new range.
   return (
     <div ref={boxRef} className="source-text">
       {raw.slice(0, span[0])}
-      <mark ref={markRef} className="source-highlight">
+      <mark ref={markRef} key={`${span[0]}:${span[1]}`} className="source-highlight">
         {raw.slice(span[0], span[1])}
       </mark>
       {raw.slice(span[1])}

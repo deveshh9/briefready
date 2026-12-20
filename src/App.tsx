@@ -3,7 +3,7 @@
  * the review state is derived from the immutable snapshot plus the user's
  * edits, and every view and every copy is rendered from that one state.
  */
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { analyzeRequest } from "./engine/analyze";
 import { deriveReview } from "./engine/assemble";
@@ -22,10 +22,11 @@ import { copyText } from "./state/clipboard";
 import { COPY_FAILED_NOTICE, copiedNotice, reviewCompleteNotice } from "./messages";
 import { PastePanel } from "./components/PastePanel";
 import { Workspace } from "./components/Workspace";
-import { PlainTextDialog } from "./components/Dialogs";
-import { LiveRegion } from "./components/ui";
+import { HelpDialog, PlainTextDialog } from "./components/Dialogs";
+import { Icon, LiveRegion } from "./components/ui";
 
 export default function App(): ReactNode {
+  const [helpOpen, setHelpOpen] = useState(false);
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
   const analysis = state.analysis;
   const review = useMemo(
@@ -36,6 +37,7 @@ export default function App(): ReactNode {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // The button that opened a dialog, so focus can return to it when it closes.
   const fallbackTrigger = useRef<HTMLButtonElement | null>(null);
+  const helpTrigger = useRef<HTMLButtonElement | null>(null);
 
   // After a reset, or when input is rejected, focus returns to the input.
   const notice = state.notice;
@@ -105,13 +107,26 @@ export default function App(): ReactNode {
   return (
     <div className="page">
       <header className="app-header">
-        <h1 className="brand">BriefReady</h1>
-        <p className="tagline">Clear briefs. Visible unknowns.</p>
-        <p className="intro">
-          Paste one client message. See what it confirms, what is unclear and what is missing,
-          then edit the brief, checklist and questions.
-        </p>
+        <div className="topbar">
+          <h1 className="brand"><img src="/favicon.svg" alt="" width="34" height="34" />BriefReady</h1>
+          <div className="header-tools">
+            <span className="local-note"><Icon name="shield" size={16} /> Local only</span>
+
+            <button type="button" className="link-button help-trigger" ref={helpTrigger}
+              aria-label="How it works" onClick={() => setHelpOpen(true)}>
+              <Icon name="help" size={17} /> <span>How it works</span>
+            </button>
+          </div>
+        </div>
       </header>
+      {helpOpen && (
+        <HelpDialog
+          onClose={() => {
+            setHelpOpen(false);
+            helpTrigger.current?.focus();
+          }}
+        />
+      )}
 
       <main>
         {analysis === null || review === null ? (

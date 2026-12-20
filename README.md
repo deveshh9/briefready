@@ -14,22 +14,25 @@ See [EVIDENCE.md](EVIDENCE.md) for what was tested and how.
 
 ## What it does
 
-1. **Paste.** One labelled input, the privacy notice and a live character count.
+1. **Paste.** Paste a message or choose **Try an example** to load the bakery request.
+   Press **Review request** or Ctrl+Enter (Command+Enter on Mac).
    The limit is 5,000 characters. Exactly 5,000 is accepted; anything longer is
    rejected with a message that says how long it is, and the text is never cut off.
-2. **Review.** The original message is shown beside findings grouped as
+2. **Review.** Open a finding to see its evidence and editing controls, or use
+   **Expand all**. Filter the findings by
    **Confirmed**, **Unclear** and **Missing**. Confirmed and Unclear items carry the
    exact words from the request. Missing items say "Not identified in request." and
    have no quotation. Selecting an item highlights its words in the original.
 3. **Correct.** Change any label, edit any wording, and say why. A Missing item can
    only be relabelled if you copy the exact words from the original that support it.
    On an open item you can record a reply and where it came from.
-4. **Use the outputs.** An editable draft brief with "To be confirmed" for open
+4. **Use the outputs.** Switch between Findings, Draft brief, Checklist and Questions
+   without losing in-progress edits. The outputs include an editable brief with "To be confirmed" for open
    values, a checklist built only from confirmed builder work, and up to five ranked
    questions you can edit and copy. **Copy brief**, **Copy checklist**,
    **Copy questions** and **Copy full review** copy what is on screen now. If the
    browser refuses the clipboard, the same text opens in a selectable panel.
-5. **Reset.** One action clears the input, the snapshot, every result, edit, note,
+5. **Reset.** Confirm **Reset workspace** to clear the input, snapshot, every result, edit, note,
    selection and panel, and returns focus to the input. Reloading does the same.
    Nothing you copied is affected.
 
@@ -157,8 +160,8 @@ the same way offline once loaded and sends no client text anywhere.
   the stylesheet.
 - A polite live region announces each result. Panels are native dialogs: focus is
   trapped inside, Escape closes, and focus returns to the button that opened them.
-- On narrow screens the panels stack in reading order, the original message is
-  collapsible, and the selected words are previewed inside the item.
+- On narrow screens **Original message** opens the source in a dialog.
+  Selected words are also previewed inside the finding.
 
 ## Known limitations
 
@@ -264,27 +267,22 @@ Development only: `typescript` 7.1.2 (Apache-2.0), `vite` 8.4.4, `vitest` 5.1.2,
 Devesh Paliwal is the sole participant and is responsible for product scope, design,
 rules, frontend, testing, Git, deployment, documentation, submissions and demo.
 
-The Round 2 code in this repository was produced with the **ZCode coding agent**
-(model GLM-5.4, by Z.ai), working from a written build specification. Every commit
-carries an `Assisted-by` trailer saying so. This README does not claim which parts
-Devesh has since reviewed or changed by hand; that is for him to state in the
-submission.
-
-The Round 1 proposal separately disclosed ChatGPT for planning and writing and Codex
-(OpenAI) for research verification, drafting, document design and PDF generation. No
-Round 2 code is attributed to those tools here.
+The initial Round 2 implementation used the **ZCode coding agent** (model GLM-5.4,
+by Z.ai). OpenAI Codex assisted with the build specification, the dark interface,
+review navigation, reply editor fix, contrast tests and browser checks.
+The submitted Round 1 proposal separately disclosed ChatGPT and Antigravity.
 
 ## A five-minute demonstration
 
 1. Paste: *Build a modern website for my bakery. Include Home, Menu and Contact pages
    and a contact form. I will provide the logo. Please finish ASAP.* Choose
    **Review request**. Show 4 confirmed, 2 unclear and 3 missing findings.
-2. Choose **Menu**, then **Show in original** on *Timing*, then on the Missing
-   *Contact form fields* item. Each time the right words are highlighted; the last
-   time nothing is, and the reason is given.
-3. Scroll to the checklist: three pages and the contact form with its dependency.
+2. Open the pages finding and choose **Menu**. Open *Timing*, then the Missing
+   *Contact form fields* item. The first two actions highlight the matching text.
+   The last clears the highlight and explains the gap.
+3. Select **Checklist** to see the three pages and the contact form with its dependency.
    The logo is in the brief as a client input, not on the checklist.
-4. Change the pages item to **Unclear**: the checklist loses the pages. Choose
+4. In **Findings**, change the pages item to **Unclear**. The checklist loses the pages. Choose
    **Undo changes**. On *Timing*, record the reply `launch 20 May` from `Client email`.
    The brief's Deadline shows the note; the original still says "ASAP".
 5. **Copy brief** and paste it somewhere. **Plain text** shows the same text if the

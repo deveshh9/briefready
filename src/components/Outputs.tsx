@@ -1,40 +1,43 @@
 /**
- * The editable outputs below the review: draft brief, checklist, questions
- * and the full review to copy. Every value here comes from the one review
+ * Editable draft, checklist and questions. Every value here comes from the one review
  * state, so an edit, a correction or a recorded reply is reflected at once.
  */
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import type { BriefField, ChecklistRow, Question } from "../engine/types";
-import { USER_EDIT } from "../engine/assemble";
+import type { BriefField, ChecklistRow, Question, ReviewItem } from "../engine/types";
+import { TO_BE_CONFIRMED, USER_CLARIFICATION, USER_EDIT } from "../engine/assemble";
 import { INITIAL_QUESTION_LIMIT, shownQuestions } from "../engine/questions";
 import type { CopySection } from "../engine/format";
 import type { Action } from "../state/editor";
-import { BLANK_EDIT_ERROR, SECTION_LABELS, showMoreLabel } from "../messages";
+import { splitClarifications } from "../clarifications";
+import {
+  BLANK_EDIT_ERROR,
+  SECTION_LABELS,
+  checklistProgress,
+  questionsCopyNote,
+  showMoreLabel,
+} from "../messages";
 import { useRefocusOnClose } from "../hooks";
-import { Tag } from "./ui";
+import { Icon, Tag } from "./ui";
 import type { WorkspaceProps } from "./shared";
 
 export type OutputActions = {
   readonly onCopy: (section: CopySection, trigger: HTMLButtonElement) => void;
   readonly onPlainText: (section: CopySection, trigger: HTMLButtonElement) => void;
-  readonly onShowOriginal: (trigger: HTMLButtonElement) => void;
 };
 
-const BRIEF_HINT =
-  'A field that shows "To be confirmed" is still open. Choose Edit to change any field. Your text is marked User edit: it is never a quotation from the request.';
-const CHECKLIST_HINT =
-  "Only work the request confirms appears here. Ticked boxes record your own progress; they are not proof of delivery or client approval.";
-const QUESTIONS_HINT =
-  "The most important questions come first. Edit any wording, then copy and paste into your own chat or email. Nothing is sent for you.";
-const FULL_HINT =
-  "One text with the original request, every finding and its evidence, the current brief, checklist, questions and a list of your changes.";
+/** The section of the workspace that is shown. The findings are drawn by the review pane. */
+export type OutputView = "findings" | Exclude<CopySection, "full">;
+
+const BRIEF_HINT = "Edit any field. Open details stay marked “To be confirmed” and your changes are labelled.";
+const CHECKLIST_HINT = "Only confirmed deliverables appear here. Tick items to track your progress, not client approval.";
+const QUESTIONS_HINT = "Edit the questions, then copy the visible list into your chat or email.";
 
 const EMPTY_CHECKLIST =
   "No confirmed builder work yet. Confirm a deliverable in the review to add it here.";
 const EMPTY_QUESTIONS = "Nothing is open right now, so there is nothing to ask.";
 
-type Actions = Pick<OutputActions, "onCopy" | "onPlainText" | "onShowOriginal">;
+const NOTES_KEPT = "Recorded replies stay under this field when you save.";
 
 function SectionHeader({
   id,
@@ -42,24 +45,30 @@ function SectionHeader({
   hint,
   section,
   actions,
+  aside,
 }: {
   readonly id: string;
   readonly title: string;
   readonly hint: string;
   readonly section: CopySection;
-  readonly actions: Actions;
+  readonly actions: OutputActions;
+  /** Shown beside the title, such as the checklist count. */
+  readonly aside?: ReactNode;
 }): ReactNode {
   return (
     <>
       <div className="section-head">
-        <h3 id={id}>{title}</h3>
+        <div className="section-title">
+          <h3 id={id}>{title}</h3>
+          {aside}
+        </div>
         <div className="section-actions">
           <button
             type="button"
-            className="button"
+            className="button button-accent"
             onClick={(event) => actions.onCopy(section, event.currentTarget)}
           >
-            Copy {SECTION_LABELS[section]}
+            <Icon name="copy" size={16} /> Copy {SECTION_LABELS[section]}
           </button>
           <button
             type="button"
@@ -68,13 +77,6 @@ function SectionHeader({
           >
             Plain text
           </button>
-          <button
-            type="button"
-            className="button button-quiet narrow-only"
-            onClick={(event) => actions.onShowOriginal(event.currentTarget)}
-          >
-            Show original
-          </button>
         </div>
       </div>
       <p className="section-hint">{hint}</p>
@@ -82,11 +84,23 @@ function SectionHeader({
   );
 }
 
+/** The field text with each unresolved marker tinted, so open values stand out where they occur. */
+function FieldText({ text }: { readonly text: string }): ReactNode {
+  return text.split(TO_BE_CONFIRMED).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <em className="tbc">{TO_BE_CONFIRMED}</em>}
+      {part}
+    </Fragment>
+  ));
+}
+
 function BriefFieldView({
   field,
+  items,
   dispatch,
 }: {
   readonly field: BriefField;
+  readonly items: readonly ReviewItem[];
   readonly dispatch: (action: Action) => void;
 }): ReactNode {
   const [editing, setEditing] = useState(false);
@@ -94,6 +108,8 @@ function BriefFieldView({
   const [error, setError] = useState<string | null>(null);
   const editButtonRef = useRefocusOnClose<HTMLButtonElement>(editing);
   const inputId = `brief-input-${field.id}`;
+  // The field's own words and the replies recorded against it are shown apart.
+  const { text: ownText, notes } = splitClarifications(field, items);
 
   const save = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -108,7 +124,7 @@ function BriefFieldView({
   };
 
   return (
-    <div className="brief-row">
+    <div className="brief-row" data-open={field.open}>
       <dt className="brief-label">
         {field.label}
         {field.edited && <Tag>{USER_EDIT}</Tag>}
@@ -127,6 +143,7 @@ function BriefFieldView({
               }}
               aria-invalid={error !== null}
             />
+            {notes.length > 0 && <p className="form-help">{NOTES_KEPT}</p>}
             {error !== null && (
               <p className="form-error" role="alert">
                 {error}
@@ -147,7 +164,7 @@ function BriefFieldView({
           </form>
         ) : (
           <>
-            <span className="field-text">{field.text}</span>
+            <span className="field-text"><FieldText text={ownText} /></span>
             <span className="row-actions">
               <button
                 ref={editButtonRef}
@@ -159,7 +176,7 @@ function BriefFieldView({
                   setEditing(true);
                 }}
               >
-                Edit
+                <Icon name="edit" size={15} /> Edit
               </button>
               {field.edited && (
                 <button
@@ -171,6 +188,19 @@ function BriefFieldView({
                 </button>
               )}
             </span>
+            {notes.length > 0 && (
+              <ul className="clarifications" aria-label={`Recorded clarifications for ${field.label}`}>
+                {notes.map((note, index) => (
+                  <li key={index}>
+                    <Icon name="reply" size={15} />
+                    <span className="note-body">
+                      <span className="note-head"><Tag>{USER_CLARIFICATION}</Tag> <span className="note-source">{note.source}</span></span>
+                      <q className="note-text">{note.text}</q>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         )}
       </dd>
@@ -205,15 +235,21 @@ function ChecklistRowView({
   };
 
   return (
-    <li className="check-row">
-      <input
-        type="checkbox"
-        id={checkId}
-        checked={row.checked}
-        // While the row is being edited its label is replaced, so the box names itself.
-        aria-label={editing ? `Tick ${row.text}` : undefined}
-        onChange={() => dispatch({ type: "row/toggle", id: row.id })}
-      />
+    <li className="check-row" data-checked={row.checked ? "true" : "false"}>
+      <span className="checkbox">
+        <input
+          type="checkbox"
+          id={checkId}
+          checked={row.checked}
+          // While the row is being edited its label is replaced, so the box names itself.
+          aria-label={editing ? `Tick ${row.text}` : undefined}
+          onChange={() => dispatch({ type: "row/toggle", id: row.id })}
+        />
+        <svg className="box" viewBox="0 0 20 20" aria-hidden="true">
+          <rect className="box-bg" x="0.75" y="0.75" width="18.5" height="18.5" rx="5.5" />
+          <path className="tick" d="m5.5 10.5 3 3 6-7" />
+        </svg>
+      </span>
       {editing ? (
         <form className="inline-form" onSubmit={save} noValidate>
           <label htmlFor={inputId}>New wording for this row</label>
@@ -263,7 +299,7 @@ function ChecklistRowView({
                 setEditing(true);
               }}
             >
-              Edit
+              <Icon name="edit" size={15} /> Edit
             </button>
             {row.edited && (
               <button
@@ -370,7 +406,7 @@ function QuestionView({
                 setEditing(true);
               }}
             >
-              Edit
+              <Icon name="edit" size={15} /> Edit
             </button>
             {edited && (
               <button
@@ -388,16 +424,24 @@ function QuestionView({
   );
 }
 
+const panelProps = (id: Exclude<CopySection, "full">) => ({
+  role: "tabpanel" as const,
+  id: `panel-${id}`,
+  "aria-labelledby": `tab-${id}`,
+  tabIndex: 0,
+});
+
 export function Outputs({
   state,
   review,
   dispatch,
   onCopy,
   onPlainText,
-  onShowOriginal,
-}: WorkspaceProps & OutputActions): ReactNode {
+  view,
+}: WorkspaceProps & OutputActions & { view: OutputView }): ReactNode {
   const visible = shownQuestions(review.questions, state.showAllQuestions);
   const hidden = review.questions.length - visible.length;
+  const ticked = review.checklist.filter((row) => row.checked).length;
   // Expanding removes the button that was pressed, so focus moves to the first
   // question that was hidden.
   const revealedRef = useRef<HTMLButtonElement | null>(null);
@@ -405,7 +449,7 @@ export function Outputs({
   useEffect(() => {
     if (showAll) revealedRef.current?.focus();
   }, [showAll]);
-  const actions: Actions = { onCopy, onPlainText, onShowOriginal };
+  const actions = { onCopy, onPlainText };
 
   const expand = (): void => {
     dispatch({ type: "questions/showAll" });
@@ -417,28 +461,28 @@ export function Outputs({
 
   return (
     <div className="outputs">
-      <section className="output" aria-labelledby="brief-heading">
-        <SectionHeader
-          id="brief-heading"
-          title="Draft brief"
-          hint={BRIEF_HINT}
-          section="brief"
-          actions={actions}
-        />
+      <section className="output" hidden={view !== "brief"} {...panelProps("brief")}>
+        <SectionHeader id="brief-heading" title="Draft brief" hint={BRIEF_HINT} section="brief" actions={actions} />
         <dl className="brief">
           {review.brief.map((field) => (
-            <BriefFieldView key={field.id} field={field} dispatch={dispatch} />
+            <BriefFieldView key={field.id} field={field} items={review.items} dispatch={dispatch} />
           ))}
         </dl>
       </section>
 
-      <section className="output" aria-labelledby="checklist-heading">
+      <section className="output" hidden={view !== "checklist"} {...panelProps("checklist")}>
         <SectionHeader
           id="checklist-heading"
-          title="Confirmed-deliverables checklist"
+          title="Deliverables checklist"
           hint={CHECKLIST_HINT}
           section="checklist"
           actions={actions}
+          aside={review.checklist.length > 0 ? (
+            <p className="check-progress">
+              <span id="checklist-count" className="check-count">{checklistProgress(ticked, review.checklist.length)}</span>
+              <progress className="progress" max={review.checklist.length} value={ticked} aria-labelledby="checklist-count" />
+            </p>
+          ) : undefined}
         />
         {review.checklist.length === 0 ? (
           <p className="empty-state">{EMPTY_CHECKLIST}</p>
@@ -451,7 +495,7 @@ export function Outputs({
         )}
       </section>
 
-      <section className="output" aria-labelledby="questions-heading">
+      <section className="output" hidden={view !== "questions"} {...panelProps("questions")}>
         <SectionHeader
           id="questions-heading"
           title="Questions for the client"
@@ -491,24 +535,11 @@ export function Outputs({
                 >
                   {showMoreLabel(hidden)}
                 </button>
-                <span className="form-help">
-                  {" "}
-                  {hidden} more {hidden === 1 ? "question is" : "questions are"} not shown yet.
-                </span>
+                <span className="form-help">{questionsCopyNote(visible.length, review.questions.length)}</span>
               </p>
             )}
           </>
         )}
-      </section>
-
-      <section className="output" aria-labelledby="full-heading">
-        <SectionHeader
-          id="full-heading"
-          title="Full review"
-          hint={FULL_HINT}
-          section="full"
-          actions={actions}
-        />
       </section>
     </div>
   );

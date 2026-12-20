@@ -27,11 +27,13 @@ import {
   BLANK_REPLY_ERROR,
   REPLY_REMOVED_NOTICE,
   REPLY_SAVED_NOTICE,
+  REPLY_SOURCE_PLACEHOLDER,
+  REPLY_TEXT_PLACEHOLDER,
 } from "../messages";
 import { selectionAction, selectionFor } from "../selection";
 import { useRefocusOnClose } from "../hooks";
 import { SourcePeek } from "./SourcePeek";
-import { StatusBadge, Tag } from "./ui";
+import { Icon, StatusBadge, Tag } from "./ui";
 
 const CATEGORY_LABEL: Record<ReviewItem["category"], string> = {
   objective: "Objective",
@@ -51,6 +53,9 @@ const NOTE_HELP =
   "Recording a reply does not settle the question by itself. In this version the question stays in the list.";
 
 type Props = {
+  readonly expanded: boolean;
+  readonly hidden: boolean;
+  readonly onToggle: () => void;
   readonly item: ReviewItem;
   readonly items: readonly ReviewItem[];
   readonly edits: Edits;
@@ -68,6 +73,7 @@ type Props = {
 };
 
 export function ReviewItemView({
+  expanded, hidden, onToggle,
   item,
   items,
   edits,
@@ -109,6 +115,7 @@ export function ReviewItemView({
   }, [focusOnMount, onFocused]);
 
   const active = selection !== null && selection.id === item.id;
+  const mainSelected = active && (selection.kind === "finding" || selection.kind === "none");
   const supporting = item.userCorrection?.supporting;
   const corrected =
     item.userCorrection?.correctedStatus !== undefined &&
@@ -187,346 +194,359 @@ export function ReviewItemView({
 
   return (
     <li
+      hidden={hidden}
       className="review-item"
       data-status={item.currentStatus}
       data-active={active ? "true" : "false"}
     >
-      <div className="item-top">
-        <StatusBadge status={item.currentStatus} />
-        <span className="item-category">{CATEGORY_LABEL[item.category]}</span>
-        {hasCorrection && <Tag>{USER_EDIT}</Tag>}
-      </div>
-      <p className="item-summary">{currentSummary(item)}</p>
-      <p className="item-evidence">
-        {item.status === "Missing" ? (
-          "Not identified in request."
-        ) : (
-          <>
-            In the request: <q className="item-quote">{item.sourceQuote}</q>
-          </>
-        )}
-      </p>
-      {item.currentStatus === "Missing" && <p className="item-help">{MISSING_HELP}</p>}
-      {supporting !== undefined && (
-        <p className="item-supporting">
-          Words you identified: <q>{supporting.sourceQuote}</q> <Tag>{USER_EDIT}</Tag>
-        </p>
-      )}
-      <p className="item-reason">{item.reviewReason}</p>
-
-      <div className="item-actions">
-        <button
-          type="button"
-          className="button button-small"
-          aria-pressed={active}
-          onClick={() =>
-            dispatch(selectionAction(items, active ? null : selectionFor(item)))
-          }
-        >
-          Show in original
-        </button>
-        {item.kind === "pages" && item.status !== "Missing" && (
-          <span className="picker">
-            <span className="picker-label">Pages:</span>
-            {item.pages.map((page) => (
-              <button
-                key={page.offsets[0]}
-                type="button"
-                className="button button-small"
-                aria-pressed={pagePressed(page.name)}
-                aria-label={`Show ${page.name} in the original`}
-                onClick={() =>
-                  dispatch(
-                    selectionAction(
-                      items,
-                      pagePressed(page.name) ? null : { kind: "page", id: item.id, pageName: page.name },
-                    ),
-                  )
-                }
-              >
-                {page.name}
-              </button>
-            ))}
-          </span>
-        )}
-        {item.kind === "visual" && item.status !== "Missing" && item.occurrences.length > 1 && (
-          <span className="picker">
-            <span className="picker-label">Each word:</span>
-            {item.occurrences.map((occurrence, index) => (
-              <button
-                key={occurrence.offsets[0]}
-                type="button"
-                className="button button-small"
-                aria-pressed={occurrencePressed(index)}
-                aria-label={`Show ${occurrence.sourceQuote}, occurrence ${index + 1}`}
-                onClick={() =>
-                  dispatch(
-                    selectionAction(
-                      items,
-                      occurrencePressed(index)
-                        ? null
-                        : { kind: "occurrence", id: item.id, index },
-                    ),
-                  )
-                }
-              >
-                {occurrence.sourceQuote} ({index + 1})
-              </button>
-            ))}
-          </span>
-        )}
-        {supporting !== undefined && (
-          <button
-            type="button"
-            className="button button-small"
-            aria-pressed={supportingPressed}
-            onClick={() =>
-              dispatch(
-                selectionAction(
-                  items,
-                  supportingPressed ? null : { kind: "supporting", id: item.id },
-                ),
-              )
-            }
-          >
-            Show your words
-          </button>
-        )}
-      </div>
-
-      {active && activeSpan !== null && <SourcePeek raw={raw} units={units} span={activeSpan} />}
-
-      {corrected && (
-        <p className="item-machine">
-          Machine label: {item.status}
+      <button type="button" className="item-toggle" aria-expanded={expanded}
+        aria-controls={`detail-${item.id}`} onClick={onToggle}>
+        <span className="item-top">
+          <StatusBadge status={item.currentStatus} />
+          <span className="item-category">{CATEGORY_LABEL[item.category]}</span>
+          {hasCorrection && <Tag><Icon name="edit" size={12} />{USER_EDIT}</Tag>}
+          {note && <Tag className="tag-reply"><Icon name="reply" size={12} />Reply recorded</Tag>}
+        </span>
+        <span className="item-summary">{currentSummary(item)}</span>
+        <Icon name="chevron" />
+      </button>
+      <div className="item-detail" id={`detail-${item.id}`} hidden={!expanded}>
+        <p className="item-evidence">
           {item.status === "Missing" ? (
-            " — Not identified in request."
+            "Not identified in request."
           ) : (
             <>
-              {" — "}
-              <q>{item.sourceQuote}</q>{" "}
-              <button
-                type="button"
-                className="link-button"
-                onClick={() => dispatch(selectionAction(items, { kind: "finding", id: item.id }))}
-              >
-                Show its words
-              </button>
+              In the request: <q className="item-quote">{item.sourceQuote}</q>
             </>
           )}
         </p>
-      )}
+        {item.currentStatus === "Missing" && item.status !== "Missing" && <p className="item-help">{MISSING_HELP}</p>}
+        {supporting !== undefined && (
+          <p className="item-supporting">
+            Words you identified: <q>{supporting.sourceQuote}</q> <Tag>{USER_EDIT}</Tag>
+          </p>
+        )}
+        <p className="item-reason">{item.reviewReason}</p>
 
-      {question !== null && (
-        <p className="item-question">
-          <span className="picker-label">Question to ask:</span> {question}
-        </p>
-      )}
-
-      <div className="item-correction">
-        <label htmlFor={`${item.id}-status`}>Your label</label>
-        <select
-          ref={statusRef}
-          id={`${item.id}-status`}
-          value={pendingStatus ?? item.currentStatus}
-          aria-describedby="label-help"
-          onChange={(event) => onStatus(event.target.value)}
-        >
-          {STATUS_ORDER.map((status) => (
-            <option key={status} value={status}>
-              {status}
-            </option>
-          ))}
-        </select>
-        {editingWording ? (
-          <form className="inline-form" onSubmit={saveWording} noValidate>
-            <label htmlFor={`${item.id}-wording`}>Wording</label>
-            <input
-              id={`${item.id}-wording`}
-              autoFocus
-              value={wording}
-              onChange={(event) => {
-                setWording(event.target.value);
-                setWordingError(null);
-              }}
-              aria-invalid={wordingError !== null}
-            />
-            {wordingError !== null && (
-              <p className="form-error" role="alert">
-                {wordingError}
-              </p>
-            )}
-            <div className="form-actions">
-              <button type="submit" className="button button-small">
-                Save wording
-              </button>
-              <button
-                type="button"
-                className="button button-small button-quiet"
-                onClick={() => setEditingWording(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : (
+        <div className="item-actions">
           <button
-            ref={editButtonRef}
             type="button"
             className="button button-small"
-            onClick={() => {
-              setWording(currentSummary(item));
-              setEditingWording(true);
-            }}
+            aria-pressed={mainSelected}
+            onClick={() =>
+              dispatch(selectionAction(items, mainSelected ? null : selectionFor(item)))
+            }
           >
-            Edit wording
+            <Icon name="link" size={15} /> {item.currentStatus === "Missing" ? "Check source" : mainSelected ? "Clear highlight" : "Show in original"}
           </button>
-        )}
-        {hasCorrection && (
-          <button
-            type="button"
-            className="button button-small button-quiet"
-            onClick={() => dispatch({ type: "correction/undo", id: item.id })}
-          >
-            Undo changes
-          </button>
-        )}
-      </div>
-
-      {pendingStatus !== null && (
-        <form className="inline-form" onSubmit={saveSupport} noValidate>
-          <p id={`${item.id}-support-help`} className="form-help">
-            The rules found no words for this item. To label it {pendingStatus}, copy the exact words
-            from the original that support that.
-          </p>
-          <label htmlFor={`${item.id}-support`}>Words from the original</label>
-          <input
-            id={`${item.id}-support`}
-            autoFocus
-            value={supportText}
-            onChange={(event) => {
-              setSupportText(event.target.value);
-              setSupportError(null);
-            }}
-            aria-describedby={`${item.id}-support-help`}
-            aria-invalid={supportError !== null}
-          />
-          {supportError !== null && (
-            <p className="form-error" role="alert">
-              {supportError}
-            </p>
+          {item.kind === "pages" && item.status !== "Missing" && (
+            <span className="picker">
+              <span className="picker-label">Pages:</span>
+              {item.pages.map((page) => (
+                <button
+                  key={page.offsets[0]}
+                  type="button"
+                  className="button button-small"
+                  aria-pressed={pagePressed(page.name)}
+                  aria-label={`Show ${page.name} in the original`}
+                  onClick={() =>
+                    dispatch(
+                      selectionAction(
+                        items,
+                        pagePressed(page.name) ? null : { kind: "page", id: item.id, pageName: page.name },
+                      ),
+                    )
+                  }
+                >
+                  {page.name}
+                </button>
+              ))}
+            </span>
           )}
-          <div className="form-actions">
-            <button type="submit" className="button button-small">
-              Save label
-            </button>
+          {item.kind === "visual" && item.status !== "Missing" && item.occurrences.length > 1 && (
+            <span className="picker">
+              <span className="picker-label">Each word:</span>
+              {item.occurrences.map((occurrence, index) => (
+                <button
+                  key={occurrence.offsets[0]}
+                  type="button"
+                  className="button button-small"
+                  aria-pressed={occurrencePressed(index)}
+                  aria-label={`Show ${occurrence.sourceQuote}, occurrence ${index + 1}`}
+                  onClick={() =>
+                    dispatch(
+                      selectionAction(
+                        items,
+                        occurrencePressed(index)
+                          ? null
+                          : { kind: "occurrence", id: item.id, index },
+                      ),
+                    )
+                  }
+                >
+                  {occurrence.sourceQuote} ({index + 1})
+                </button>
+              ))}
+            </span>
+          )}
+          {supporting !== undefined && (
             <button
               type="button"
-              className="button button-small button-quiet"
-              onClick={() => setPendingStatus(null)}
+              className="button button-small"
+              aria-pressed={supportingPressed}
+              onClick={() =>
+                dispatch(
+                  selectionAction(
+                    items,
+                    supportingPressed ? null : { kind: "supporting", id: item.id },
+                  ),
+                )
+              }
             >
-              Cancel
+              Show your words
             </button>
-          </div>
-        </form>
-      )}
+          )}
+        </div>
 
-      {note !== undefined ? (
-        <div className="item-note">
-          <p>
-            <Tag>{USER_CLARIFICATION}</Tag> ({note.source}): <q>{note.text}</q>.
+        {active && activeSpan !== null && <SourcePeek raw={raw} units={units} span={activeSpan} />}
+
+        {corrected && (
+          <p className="item-machine">
+            Machine label: {item.status}
+            {item.status === "Missing" ? (
+              " — Not identified in request."
+            ) : (
+              <>
+                {" — "}
+                <q>{item.sourceQuote}</q>{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => dispatch(selectionAction(items, { kind: "finding", id: item.id }))}
+                >
+                  Show its words
+                </button>
+              </>
+            )}
           </p>
-          <p className="item-help">{NOTE_HELP}</p>
-          <div className="form-actions">
+        )}
+
+        {question !== null && (
+          <p className="item-question">
+            <span className="picker-label">Question to ask:</span> {question}
+          </p>
+        )}
+
+        <div className="item-correction">
+          <label htmlFor={`${item.id}-status`}>Your label</label>
+          <select
+            ref={statusRef}
+            id={`${item.id}-status`}
+            value={pendingStatus ?? item.currentStatus}
+            aria-describedby="label-help"
+            onChange={(event) => onStatus(event.target.value)}
+          >
+            {STATUS_ORDER.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+          {editingWording ? (
+            <form className="inline-form" onSubmit={saveWording} noValidate>
+              <label htmlFor={`${item.id}-wording`}>Wording</label>
+              <input
+                id={`${item.id}-wording`}
+                autoFocus
+                value={wording}
+                onChange={(event) => {
+                  setWording(event.target.value);
+                  setWordingError(null);
+                }}
+                aria-invalid={wordingError !== null}
+              />
+              {wordingError !== null && (
+                <p className="form-error" role="alert">
+                  {wordingError}
+                </p>
+              )}
+              <div className="form-actions">
+                <button type="submit" className="button button-small">
+                  Save wording
+                </button>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  onClick={() => setEditingWording(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
             <button
-              ref={replyButtonRef}
+              ref={editButtonRef}
               type="button"
               className="button button-small"
               onClick={() => {
-                setReplySource(note.source);
-                setReplyText(note.text);
-                setReplyOpen(true);
+                setWording(currentSummary(item));
+                setEditingWording(true);
               }}
             >
-              Edit reply
+              Edit wording
             </button>
+          )}
+          {hasCorrection && (
             <button
               type="button"
               className="button button-small button-quiet"
-              onClick={() => {
-                dispatch({ type: "note/remove", id: item.id });
-                dispatch({ type: "notice/set", text: REPLY_REMOVED_NOTICE });
-              }}
+              onClick={() => dispatch({ type: "correction/undo", id: item.id })}
             >
-              Remove reply
+              Undo changes
             </button>
-          </div>
+          )}
         </div>
-      ) : (
-        isOpen(item) &&
-        (replyOpen ? (
-          <form className="inline-form" onSubmit={saveReply} noValidate>
-            <p id={`${item.id}-reply-help`} className="form-help">
-              {REPLY_HELP}
+
+        {pendingStatus !== null && (
+          <form className="inline-form" onSubmit={saveSupport} noValidate>
+            <p id={`${item.id}-support-help`} className="form-help">
+              The rules found no words for this item. To label it {pendingStatus}, copy the exact words
+              from the original that support that.
             </p>
-            <label htmlFor={`${item.id}-reply-source`}>Where the reply came from</label>
+            <label htmlFor={`${item.id}-support`}>Words from the original</label>
             <input
-              id={`${item.id}-reply-source`}
+              id={`${item.id}-support`}
               autoFocus
-              value={replySource}
-              placeholder="For example: Client email"
-              aria-describedby={`${item.id}-reply-help`}
+              value={supportText}
               onChange={(event) => {
-                setReplySource(event.target.value);
-                setReplyError(null);
+                setSupportText(event.target.value);
+                setSupportError(null);
               }}
+              aria-describedby={`${item.id}-support-help`}
+              aria-invalid={supportError !== null}
             />
-            <label htmlFor={`${item.id}-reply-text`}>What it said</label>
-            <input
-              id={`${item.id}-reply-text`}
-              value={replyText}
-              aria-describedby={`${item.id}-reply-help`}
-              aria-invalid={replyError !== null}
-              onChange={(event) => {
-                setReplyText(event.target.value);
-                setReplyError(null);
-              }}
-            />
-            {replyError !== null && (
+            {supportError !== null && (
               <p className="form-error" role="alert">
-                {replyError}
+                {supportError}
               </p>
             )}
-            <p className="form-help">{NOTE_HELP}</p>
             <div className="form-actions">
               <button type="submit" className="button button-small">
-                Save reply
+                Save label
               </button>
               <button
                 type="button"
                 className="button button-small button-quiet"
-                onClick={() => setReplyOpen(false)}
+                onClick={() => setPendingStatus(null)}
               >
                 Cancel
               </button>
             </div>
           </form>
+        )}
+
+        {note !== undefined && !replyOpen ? (
+          <div className="item-note">
+            <p className="note-line">
+              <Icon name="reply" size={15} />
+              <span className="note-body">
+                <span className="note-head"><Tag>{USER_CLARIFICATION}</Tag> <span className="note-source">{note.source}</span></span>
+                <q className="note-text">{note.text}</q>
+              </span>
+            </p>
+            <p className="item-help">{NOTE_HELP}</p>
+            <div className="form-actions">
+              <button
+                ref={replyButtonRef}
+                type="button"
+                className="button button-small"
+                onClick={() => {
+                  setReplySource(note.source);
+                  setReplyText(note.text);
+                  setReplyOpen(true);
+                }}
+              >
+                Edit reply
+              </button>
+              <button
+                type="button"
+                className="button button-small button-quiet"
+                onClick={() => {
+                  dispatch({ type: "note/remove", id: item.id });
+                  dispatch({ type: "notice/set", text: REPLY_REMOVED_NOTICE });
+                }}
+              >
+                Remove reply
+              </button>
+            </div>
+          </div>
         ) : (
-          <button
-            ref={bothReplyRefs}
-            type="button"
-            className="button button-small"
-            onClick={() => {
-              setReplySource("");
-              setReplyText("");
-              setReplyError(null);
-              setReplyOpen(true);
-            }}
-          >
-            Record a reply
-          </button>
-        ))
-      )}
+          (isOpen(item) || replyOpen) &&
+          (replyOpen ? (
+            <form className="inline-form" onSubmit={saveReply} noValidate>
+              <p id={`${item.id}-reply-help`} className="form-help">
+                {REPLY_HELP}
+              </p>
+              <label htmlFor={`${item.id}-reply-source`}>Where the reply came from</label>
+              <input
+                id={`${item.id}-reply-source`}
+                autoFocus
+                value={replySource}
+                placeholder={REPLY_SOURCE_PLACEHOLDER}
+                aria-describedby={`${item.id}-reply-help`}
+                onChange={(event) => {
+                  setReplySource(event.target.value);
+                  setReplyError(null);
+                }}
+              />
+              <label htmlFor={`${item.id}-reply-text`}>What it said</label>
+              <input
+                id={`${item.id}-reply-text`}
+                value={replyText}
+                placeholder={REPLY_TEXT_PLACEHOLDER}
+                aria-describedby={`${item.id}-reply-help`}
+                aria-invalid={replyError !== null}
+                onChange={(event) => {
+                  setReplyText(event.target.value);
+                  setReplyError(null);
+                }}
+              />
+              {replyError !== null && (
+                <p className="form-error" role="alert">
+                  {replyError}
+                </p>
+              )}
+              <p className="form-help">{NOTE_HELP}</p>
+              <div className="form-actions">
+                <button type="submit" className="button button-small">
+                  Save reply
+                </button>
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  onClick={() => setReplyOpen(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              ref={bothReplyRefs}
+              type="button"
+              className="button button-small"
+              onClick={() => {
+                setReplySource("");
+                setReplyText("");
+                setReplyError(null);
+                setReplyOpen(true);
+              }}
+            >
+              Record a reply
+            </button>
+          ))
+        )}
+      </div>
     </li>
   );
 }

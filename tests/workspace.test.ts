@@ -15,9 +15,21 @@ import {
   BLANK_EDIT_ERROR,
   BLANK_REPLY_ERROR,
   COPY_FAILED_NOTICE,
+  EXAMPLE_REQUEST,
+  HOW_IT_WORKS_DETAILS,
+  HOW_IT_WORKS_LIMITS,
+  HOW_IT_WORKS_PRIVACY,
+  HOW_IT_WORKS_STEPS,
   PRIVACY_NOTICE,
+  RESET_CONFIRM_NOTE,
+  RESET_CONFIRM_TEXT,
+  RESET_CONFIRM_TITLE,
+  REPLY_SOURCE_PLACEHOLDER,
+  REPLY_TEXT_PLACEHOLDER,
+  checklistProgress,
   copiedNotice,
   plainTextTitle,
+  questionsCopyNote,
   reviewCompleteNotice,
   showMoreLabel,
 } from "../src/messages";
@@ -169,6 +181,48 @@ describe("sentences shown after actions", () => {
     expect(BLANK_REPLY_ERROR).toMatch(/where the reply came from/);
     expect(BLANK_REPLY_ERROR).toMatch(/what it said/);
   });
+
+  it("the guide shows the four steps from the specification, each with one detail line", () => {
+    expect(HOW_IT_WORKS_STEPS).toEqual([
+      "Paste a client request.",
+      "Review confirmed, unclear and missing information.",
+      "Edit your draft and record client clarifications.",
+      "Copy the brief, checklist or questions.",
+    ]);
+    expect(HOW_IT_WORKS_DETAILS).toHaveLength(HOW_IT_WORKS_STEPS.length);
+    expect(HOW_IT_WORKS_PRIVACY).toMatch(/not sent anywhere/i);
+    expect(HOW_IT_WORKS_PRIVACY).toMatch(/nothing is saved/i);
+    expect(HOW_IT_WORKS_LIMITS).toMatch(/can miss unfamiliar wording/i);
+    expect(HOW_IT_WORKS_LIMITS).toMatch(/never decides scope for you/i);
+  });
+
+  it("the reset confirmation names what is cleared and leaves the clipboard alone", () => {
+    expect(RESET_CONFIRM_TITLE).toBe("Reset workspace?");
+    expect(RESET_CONFIRM_TEXT).toBe("This will clear your request, edits and recorded replies.");
+    expect(RESET_CONFIRM_NOTE).toMatch(/stays on your clipboard/);
+    expect(RESET_CONFIRM_TEXT).not.toMatch(/clipboard/i);
+  });
+
+  it("the example request is the bakery message, reviewed by the normal engine", () => {
+    expect(EXAMPLE_REQUEST).toBe(BAKERY);
+    expect(bakery.counts).toEqual({ Confirmed: 4, Unclear: 2, Missing: 3 });
+    expect(bakery.checklist).toHaveLength(4);
+    expect(bakery.questions).toHaveLength(5);
+  });
+
+  it("the checklist count and the copy note state the real numbers", () => {
+    expect(checklistProgress(2, 4)).toBe("2 of 4 items ticked");
+    expect(checklistProgress(0, 1)).toBe("0 of 1 item ticked");
+    expect(questionsCopyNote(5, 7)).toBe(
+      "2 more questions are not shown yet. Copy questions copies the 5 shown.",
+    );
+    expect(questionsCopyNote(5, 6)).toMatch(/^1 more question is not shown yet\./);
+  });
+
+  it("the reply form offers the examples from the specification", () => {
+    expect(REPLY_SOURCE_PLACEHOLDER).toBe("For example: Client email");
+    expect(REPLY_TEXT_PLACEHOLDER).toBe("For example: Please launch the website on 20 May.");
+  });
 });
 
 describe("the first five questions", () => {
@@ -278,8 +332,9 @@ describe("colour contrast meets WCAG AA", () => {
       expect(contrast(muted, variable(background)), background).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(variable("placeholder"), variable("panel"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(variable("navy"), variable("bg"))).toBeGreaterThanOrEqual(7);
-    expect(contrast(variable("teal-dark"), variable("panel"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("placeholder"), variable("field"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(ink, variable("field"))).toBeGreaterThanOrEqual(7);
+    expect(contrast(variable("accent"), variable("panel"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(variable("error"), variable("panel"))).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -291,11 +346,89 @@ describe("colour contrast meets WCAG AA", () => {
   });
 
   it("buttons and the highlighted source", () => {
-    expect(contrast("#ffffff", variable("teal"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#ffffff", variable("navy"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(variable("navy"), variable("panel"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("button-ink"), variable("button-bg"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("button-ink"), variable("accent-hover"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("button-bg"), variable("panel"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("accent"), variable("tint"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(variable("ink"), variable("highlight"))).toBeGreaterThanOrEqual(7);
     // Control borders only need 3:1 against their background.
     expect(contrast(variable("input-border"), variable("panel"))).toBeGreaterThanOrEqual(3);
+    expect(contrast(variable("input-border"), variable("field"))).toBeGreaterThanOrEqual(3);
+    expect(contrast(variable("check-line"), variable("panel"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the dark theme's secondary text stays readable on every surface it is used on", () => {
+    const surfaces = ["bg", "panel", "elevated", "field", "control", "tabs-bg", "header-bg"];
+    for (const background of surfaces) {
+      expect(contrast(variable("ink"), variable(background)), background).toBeGreaterThanOrEqual(7);
+      expect(contrast(variable("text-2"), variable(background)), background).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(variable("muted"), variable(background)), background).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const background of ["tint", "accent-soft", "tab-active", "toast-bg"]) {
+      expect(contrast(variable("ink"), variable(background)), background).toBeGreaterThanOrEqual(7);
+      expect(contrast(variable("muted"), variable(background)), background).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("selected tabs, accent buttons, toasts and the reset button pair their own colours", () => {
+    expect(contrast(variable("tab-ink"), variable("tab-active"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("accent-ink"), variable("accent-soft"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("accent-ink"), variable("accent-soft-hover"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("toast-ink"), variable("toast-bg"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("danger-ink"), variable("missing-ink"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("open values and help text keep their contrast inside inputs and panels", () => {
+    expect(contrast(variable("unclear-ink"), variable("panel"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("unclear-ink"), variable("field"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("confirmed-ink"), variable("panel"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("error"), variable("field"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("faint"), variable("field"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(variable("accent"), variable("field"))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("motion stays optional", () => {
+  const css = readFileSync(
+    fileURLToPath(new URL("../src/styles.css", import.meta.url)),
+    "utf8",
+  ).replace(/\/\*[\s\S]*?\*\//g, "");
+
+  // The whole @media block for one condition, found by matching its braces.
+  const block = (condition: string): string => {
+    const start = css.indexOf(`@media (${condition}) {`);
+    if (start === -1) throw new Error(`no @media (${condition}) block in styles.css`);
+    let depth = 0;
+    for (let index = css.indexOf("{", start); index < css.length; index += 1) {
+      if (css[index] === "{") depth += 1;
+      if (css[index] === "}" && (depth -= 1) === 0) return css.slice(start, index + 1);
+    }
+    throw new Error(`@media (${condition}) block is not closed`);
+  };
+
+  it("a reduced-motion preference switches off every transition and animation", () => {
+    expect(block("prefers-reduced-motion: reduce")).toMatch(
+      /\*, \*::before, \*::after \{\s*transition: none !important;\s*animation: none !important;/,
+    );
+  });
+
+  it("keyframe animations are declared only for people who have not asked for less motion", () => {
+    const elsewhere = css.replace(block("prefers-reduced-motion: no-preference"), "");
+    expect(elsewhere).not.toContain("@keyframes");
+    // `animation: none` is the one use allowed outside that block.
+    expect(elsewhere.match(/animation:(?! none)[^;]+;/g) ?? []).toEqual([]);
+  });
+
+  it("transitions are short and use the two shared durations", () => {
+    const duration = (name: string): number => {
+      const match = css.match(new RegExp(`--${name}: (\\d+)ms`));
+      if (match?.[1] === undefined) throw new Error(`no --${name} in styles.css`);
+      return Number.parseInt(match[1], 10);
+    };
+    expect(duration("fast")).toBeLessThanOrEqual(250);
+    expect(duration("normal")).toBeLessThanOrEqual(250);
+    for (const declaration of css.match(/transition:[^;]+;/g) ?? []) {
+      expect(declaration.replace(/var\(--(?:fast|normal)\)/g, ""), declaration).not.toMatch(/\d/);
+    }
   });
 });
