@@ -237,3 +237,16 @@ export function buildQuestions(
       findingIds: draft.findingIds,
     }));
 }
+
+/** How many questions are shown before the user asks for the rest. */
+export const INITIAL_QUESTION_LIMIT = 5;
+
+/** The questions shown at first: the top five, or all of them when there are fewer. */
+export function initialQuestions(questions: readonly Question[]): Question[] {
+  return questions.slice(0, INITIAL_QUESTION_LIMIT);
+}
+
+/** The questions in the list right now: the first five, or all of them once expanded. */
+export function shownQuestions(questions: readonly Question[], showAll: boolean): Question[] {
+  return showAll ? [...questions] : initialQuestions(questions);
+}

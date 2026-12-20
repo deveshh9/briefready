@@ -11,7 +11,10 @@
 import type {
   Analysis,
   ClarificationNote,
+  MachineFinding,
+  Occurrence,
   Span,
+  Status,
   UserCorrection,
 } from "../engine/types";
 import { EMPTY_EDITS, type Edits } from "../engine/edits";
@@ -33,6 +36,8 @@ export type Selection =
   | { readonly kind: "finding"; readonly id: string }
   | { readonly kind: "page"; readonly id: string; readonly pageName: string }
   | { readonly kind: "occurrence"; readonly id: string; readonly index: number }
+  /** Words the user identified for an item the request did not back up. */
+  | { readonly kind: "supporting"; readonly id: string }
   | { readonly kind: "none"; readonly id: string };
 
 export type Notice = { readonly serial: number; readonly text: string };
@@ -47,6 +52,8 @@ export type WorkspaceState = {
   readonly selection: Selection | null;
   readonly showAllQuestions: boolean;
   readonly plainText: PlainTextRequest | null;
+  /** True while the "Original message" dialog is open on a narrow screen. */
+  readonly originalOpen: boolean;
   readonly notice: Notice | null;
 };
 
@@ -58,6 +65,7 @@ export const INITIAL_STATE: WorkspaceState = {
   selection: null,
   showAllQuestions: false,
   plainText: null,
+  originalOpen: false,
   notice: null,
 };
 
@@ -80,6 +88,8 @@ export type Action =
   | { readonly type: "questions/showAll" }
   | { readonly type: "plain-text/open"; readonly section: CopySection; readonly reason: PlainTextReason }
   | { readonly type: "plain-text/close" }
+  | { readonly type: "original/open" }
+  | { readonly type: "original/close" }
   | { readonly type: "notice/set"; readonly text: string }
   | { readonly type: "reset" };
 
@@ -112,6 +122,7 @@ export function reducer(state: WorkspaceState, action: Action): WorkspaceState {
         selection: null,
         showAllQuestions: false,
         plainText: null,
+        originalOpen: false,
         notice: nextNotice(state, action.notice),
       };
 
@@ -211,6 +222,12 @@ export function reducer(state: WorkspaceState, action: Action): WorkspaceState {
       // Closing clears the text as well, so nothing from this copy lingers.
       return { ...state, plainText: null };
 
+    case "original/open":
+      return { ...state, originalOpen: true };
+
+    case "original/close":
+      return { ...state, originalOpen: false };
+
     case "notice/set":
       return { ...state, notice: nextNotice(state, action.text) };
 
@@ -262,4 +279,49 @@ export function mergeCorrection(
     delete merged.editedSummary;
   }
   return merged;
+}
+
+/** True when a correction would carry no change at all. */
+function isEmptyCorrection(correction: UserCorrection): boolean {
+  return (
+    correction.correctedStatus === undefined &&
+    correction.editedSummary === undefined &&
+    correction.supporting === undefined
+  );
+}
+
+/**
+ * The action that changes an item's label. Choosing the machine's own label
+ * removes the correction. Choosing Missing drops any words the user had
+ * identified, because a Missing item has no source.
+ */
+export function statusChange(
+  edits: Edits,
+  finding: MachineFinding,
+  nextStatus: Status,
+  supporting?: Occurrence,
+): Action {
+  // A copy, never the stored correction itself: state objects are not edited.
+  const next: UserCorrection = { ...(edits.corrections[finding.id] ?? { provenance: "user_edit" }) };
+  if (nextStatus === finding.status) {
+    delete next.correctedStatus;
+  } else {
+    next.correctedStatus = nextStatus;
+  }
+  if (nextStatus === "Missing") {
+    delete next.supporting;
+  } else if (supporting !== undefined) {
+    next.supporting = supporting;
+  }
+  return isEmptyCorrection(next)
+    ? { type: "correction/undo", id: finding.id }
+    : { type: "correction/set", id: finding.id, correction: next };
+}
+
+/** The action that changes an item's wording. Blank wording removes the edit. */
+export function summaryChange(edits: Edits, id: string, text: string): Action {
+  const next = mergeCorrection(edits, id, { editedSummary: text });
+  return isEmptyCorrection(next)
+    ? { type: "correction/undo", id }
+    : { type: "correction/set", id, correction: next };
 }

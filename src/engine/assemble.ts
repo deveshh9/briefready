@@ -117,6 +117,7 @@ function buildBrief(items: readonly ReviewItem[], edits: Edits): BriefField[] {
       id,
       label,
       text: shown,
+      draft: base,
       open: /\bTo be confirmed\b/.test(base) || base.trim() === "",
       edited: editedText !== undefined,
       sourceIds,

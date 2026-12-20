@@ -1,5 +1,937 @@
-/* Placeholder: replaced when the workspace styles are written. */
+/*
+ * BriefReady styles. Plain CSS, system fonts only, no framework and nothing
+ * loaded from the network. The status colours are always paired with a symbol
+ * and a word, so no state depends on colour alone. Every text/background pair
+ * below meets WCAG AA (checked by tests/contrast.test.ts).
+ */
+
+:root {
+  --bg: #f6f6f1;
+  --panel: #ffffff;
+  --ink: #17262c;
+  --muted: #4b5b62;
+  --line: #cdd6d9;
+  --navy: #14313b;
+  --teal: #0e6b62;
+  --teal-dark: #0b554e;
+  --focus: #0b57d0;
+  --input-border: #7b8a90;
+  --placeholder: #5f6f76;
+  --confirmed-bg: #e1f1ea;
+  --confirmed-ink: #0b5a52;
+  --unclear-bg: #fbeed3;
+  --unclear-ink: #7a4e0b;
+  --missing-bg: #f6e6e1;
+  --missing-ink: #93391f;
+  --highlight: #ffe9a8;
+  --error: #a4262c;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+/* Focus is always visible for keyboard users. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Wide and narrow layouts ------------------------------------------ */
+/* Below 60em every panel stacks in reading order: review, original, outputs.
+   From 60em the original sits beside the review in a narrower column. */
+.page .wide-only {
+  display: none;
+}
+
+@media (min-width: 60em) {
+  .page .wide-only {
+    display: block;
+  }
+  .page .narrow-only {
+    display: none;
+  }
+}
+
+/* ---- Header and paste panel ------------------------------------------- */
+
+.app-header {
+  margin-bottom: 1.5rem;
+}
+
+.brand {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--navy);
+}
+
+.tagline {
+  margin: 0.125rem 0 0;
+  font-weight: 600;
+  color: var(--teal-dark);
+}
+
+.intro {
+  margin: 0.5rem 0 0;
+  max-width: 46rem;
+  color: var(--muted);
+}
+
+.paste-panel {
+  max-width: 52rem;
+  padding: 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+textarea,
+input:not([type="checkbox"]),
+select {
+  max-width: 100%;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--input-border);
+  border-radius: 6px;
+}
+
+input:not([type="checkbox"]) {
+  min-height: 2.5rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.paste-panel textarea {
+  min-height: 11rem;
+}
+
+.help,
+.form-help {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.count {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The words "Over the limit" carry the warning; the colour only repeats it. */
+.count-over {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.form-error {
+  margin: 0.5rem 0 0;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.paste-actions {
+  margin-top: 1rem;
+}
+
+.notice {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+}
+
+/* ---- Buttons ------------------------------------------------------------ */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  color: var(--navy);
+  background: var(--panel);
+  border: 1px solid var(--navy);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #e6ecec;
+}
+
+.button-small {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem;
+}
+
+.button-primary {
+  color: #ffffff;
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.button-primary:hover {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+}
+
+.button-quiet {
+  border-color: transparent;
+  background: transparent;
+}
+
+.button-quiet:hover {
+  background: #e4e8e6;
+}
+
+/* A pressed "Show in original" button: the active state is visible and named. */
+.button[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+
+.link-button {
+  margin-left: 0.25rem;
+  padding: 0;
+  font: inherit;
+  color: var(--teal-dark);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- Status badge, icon and tag ---------------------------------------- */
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.status-confirmed {
+  color: var(--confirmed-ink);
+  background: var(--confirmed-bg);
+}
+
+.status-unclear {
+  color: var(--unclear-ink);
+  background: var(--unclear-bg);
+}
+
+.status-missing {
+  color: var(--missing-ink);
+  background: var(--missing-bg);
+}
+
+.status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15em;
+  height: 1.15em;
+  font-weight: 800;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--navy);
+  background: var(--panel);
+  border: 1px solid var(--navy);
+  border-radius: 4px;
+  vertical-align: middle;
+}
+
+/* ---- Workspace bar and legend ------------------------------------------ */
+
+.workspace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.workspace-title {
+  flex: 1 1 16rem;
+}
+
+.workspace-heading {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--navy);
+}
+
+.local-note {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ---- Original beside the review ---------------------------------------- */
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 60em) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+  }
+}
+
+/* Stays in view while the review is read. It scrolls inside itself only. */
+.source-column {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+}
+
+.panel-heading {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  color: var(--navy);
+}
+
+.original {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 5.5rem);
+  padding: 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.original-status {
+  min-height: 1.5em;
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.source-text {
+  position: relative; /* offset positions of the marked words are measured from here */
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.source-highlight {
+  padding: 0.05em 0;
+  color: inherit;
+  background: var(--highlight);
+  border-bottom: 2px solid var(--teal);
+}
+
+.original-details {
+  margin-top: 1rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.original-details summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.original-details .original {
+  max-height: 22rem;
+  padding: 0.5rem 0 0;
+  border: 0;
+}
+
+.source-peek {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--panel);
+  border: 1px dashed var(--input-border);
+  border-radius: 6px;
+}
+
+.peek-label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.peek-text {
+  margin: 0.15rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Review groups and items ------------------------------------------- */
+
+.review-group {
+  margin-bottom: 1.5rem;
+}
+
+.review-help {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.group-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--navy);
+}
+
+.group-heading .count {
+  margin-left: auto;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.group-note {
+  margin: 0.15rem 0 0.5rem;
+  color: var(--muted);
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-item {
+  padding: 0.75rem 1rem 0.9rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--line);
+  border-radius: 8px;
+}
+
+/* The left edge repeats the badge colour; the badge itself carries the word. */
+.review-item[data-status="Confirmed"] {
+  border-left-color: var(--confirmed-ink);
+}
+
+.review-item[data-status="Unclear"] {
+  border-left-color: var(--unclear-ink);
+}
+
+.review-item[data-status="Missing"] {
+  border-left-color: var(--missing-ink);
+}
+
+.review-item[data-active="true"] {
+  border-color: var(--navy);
+  box-shadow: inset 0 0 0 1px var(--navy);
+}
+
+.item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.item-category {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.item-summary {
+  margin: 0.35rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item-evidence,
+.item-reason,
+.item-supporting {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* Quoted evidence is underlined so it can be told from the summary. */
+.item-quote,
+.item-machine q,
+.item-supporting q,
+.item-note q {
+  font-style: italic;
+  text-decoration: underline;
+  text-decoration-color: var(--teal);
+  text-underline-offset: 3px;
+}
+
+.item-help,
+.item-machine,
+.item-question {
+  margin: 0.3rem 0 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.item-help,
+.item-machine {
+  color: var(--muted);
+}
+
+.item-actions,
+.picker,
+.form-actions,
+.row-actions,
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.picker {
+  gap: 0.3rem;
+}
+
+.picker-label {
+  color: var(--muted);
+}
+
+.item-actions {
+  margin-top: 0.6rem;
+}
+
+.item-correction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.item-correction label {
+  margin: 0;
+}
+
+.item-correction select {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.4rem;
+}
+
+.item-note {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: #eef3f6;
+  border-radius: 6px;
+}
+
+.item-note p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.item-note .form-actions {
+  margin-top: 0.5rem;
+}
+
+/* ---- Inline forms ------------------------------------------------------- */
+
+.inline-form {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.inline-form label,
+.inline-form .form-help,
+.inline-form .form-error,
+.inline-form .form-actions {
+  flex-basis: 100%;
+}
+
+.inline-form label {
+  margin: 0;
+}
+
+.inline-form .form-help,
+.inline-form .form-error {
+  margin: 0;
+}
+
+.inline-form input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+
+/* ---- Outputs ------------------------------------------------------------ */
+
+.outputs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.output {
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.section-head h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--navy);
+}
+
+.section-hint {
+  margin: 0.35rem 0 0.75rem;
+  color: var(--muted);
+}
+
+.brief {
+  margin: 0;
+}
+
+.brief-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.15rem 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 40em) {
+  .brief-row {
+    grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+  }
+}
+
+.brief-label {
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.brief-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.field-text {
+  flex: 1 1 12rem;
+}
+
+.checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.25rem 0.6rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.check-row input[type="checkbox"] {
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--teal);
+}
+
+.check-body,
+.question-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+}
+
+.check-body label {
+  flex: 1 1 10rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.row-note {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* Open work a row depends on stays attached to that row, here and in copies. */
+.dependencies {
+  grid-column: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  color: var(--missing-ink);
+}
+
+.check-row .inline-form {
+  grid-column: 2;
+  flex-basis: auto;
+}
+
+.questions {
+  margin: 0;
+  padding-left: 1.75rem;
+}
+
+.question {
+  padding: 0.45rem 0;
+  overflow-wrap: anywhere;
+}
+
+.question-text {
+  flex: 1 1 12rem;
+}
+
+.more-questions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+}
+
+.more-questions .form-help {
+  margin: 0;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: 6px;
+}
+
+/* ---- Dialogs ------------------------------------------------------------ */
+
+.dialog {
+  width: min(46rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--navy);
+  border-radius: 8px;
+}
+
+.dialog::backdrop {
+  background: rgba(20, 49, 59, 0.55);
+}
+
+.dialog h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  color: var(--navy);
+}
+
+.dialog p {
+  margin: 0 0 0.75rem;
+}
+
+.dialog .source-text {
+  max-height: 60vh;
+}
+
+.dialog .original {
+  max-height: none;
+  padding: 0;
+  border: 0;
+}
+
+.plain-text {
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 0.95rem;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* ---- Narrow screens ----------------------------------------------------- */
+
+@media (max-width: 30em) {
+  .page {
+    padding: 1rem 0.75rem 3rem;
+  }
+
+  .paste-panel,
+  .output {
+    padding: 0.9rem;
+  }
+
+  .review-item {
+    padding: 0.75rem 0.75rem 0.85rem;
+  }
+}
+
+/* ---- Print -------------------------------------------------------------- */
+
+@media print {
+  .button,
+  .link-button,
+  .item-correction,
+  .item-actions,
+  .item-note .form-actions,
+  .paste-actions,
+  .row-actions,
+  .section-actions,
+  .more-questions,
+  .legend,
+  .dialog,
+  .app-header .intro {
+    display: none !important;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* The original prints in full, once, without its own scroll box. */
+  .source-column {
+    position: static;
+    max-height: none;
+  }
+
+  .original {
+    max-height: none;
+  }
+
+  .source-text {
+    overflow: visible;
+  }
+
+  .output,
+  .review-item,
+  .brief-row,
+  .check-row,
+  .question {
+    break-inside: avoid;
+  }
 }

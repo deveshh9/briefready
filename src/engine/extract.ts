@@ -109,6 +109,12 @@ function isPlural(word: string): boolean {
   return /s$/i.test(word) && !/(?:ss|us|is|news)$/i.test(word);
 }
 
+/** "a contact form", "an image slider", and no article before a plural such as "online payments". */
+function withIndefiniteArticle(name: string): string {
+  if (isPlural(name.split(" ").pop() ?? name)) return name;
+  return (/^[aeiou]/i.test(name) ? "an " : "a ") + name;
+}
+
 /** End of the clause that contains a position. */
 function clauseEndAt(clauses: readonly Clause[], unitIndex: number, position: number): number {
   return clauseFor(clauses, unitIndex, position)?.end ?? position;
@@ -774,9 +780,9 @@ function featureFindings(
           {
             category: "feature",
             ruleId: `feature.${mention.ruleKey}`,
-            summary: `A ${mention.name}`,
+            summary: capitalise(withIndefiniteArticle(mention.name)),
             reviewReason:
-              `The request asks for a ${mention.name} directly.` +
+              `The request asks for ${withIndefiniteArticle(mention.name)} directly.` +
               (mention.details === "form"
                 ? " Which fields it needs and where submissions go are not stated, so no server or database is assumed."
                 : ""),

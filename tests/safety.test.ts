@@ -171,6 +171,13 @@ describe("exclusions", () => {
     expect(review.checklist.map((row) => row.text)).toEqual(["Contact form"]);
   });
 
+  it("names a confirmed feature with the right article, or none for a plural", () => {
+    expect(summaries(reviewOf("Add online payments."), "Confirmed")).toEqual(["Online payments"]);
+    expect(summaries(reviewOf("Add social media links."), "Confirmed")).toEqual(["Social media links"]);
+    expect(summaries(reviewOf("Add an image slider."), "Confirmed")).toEqual(["An image slider"]);
+    expect(summaries(reviewOf("Add a blog."), "Confirmed")).toEqual(["A blog"]);
+  });
+
   it("does not let one negative clause suppress a separate positive request", () => {
     const review = reviewOf("I don't need a blog but I need a contact form.");
     expect(quotes(review, "Confirmed")).toEqual(["I don't need a blog", "a contact form"]);

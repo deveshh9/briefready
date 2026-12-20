@@ -243,6 +243,8 @@ export type BriefField = {
   readonly label: string;
   /** The text shown for this field right now, including any user edit. */
   readonly text: string;
+  /** The same text without recorded replies appended: what an edit starts from. */
+  readonly draft: string;
   /** True when the value is still open; the text then contains "To be confirmed". */
   readonly open: boolean;
   readonly edited: boolean;
