@@ -371,6 +371,6 @@ All AI tools are development aids only, not team members.
 
 <div align="center">
 
-<sub>Built by <strong>Devesh Paliwal</strong> (<code>devesh_paliwal</code>) for CodeWarriors India 2026 — Clear briefs. Visible unknowns.</sub>
+<sub>Built by <strong>Devesh Paliwal</strong> (<code>devesh_paliwal</code>)— Clear briefs. Visible unknowns.</sub>
 
 </div>
