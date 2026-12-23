@@ -19,7 +19,7 @@ measured.
 |---|---|
 | `npm ci` (in a separate clean copy of the source) | Installed 47 packages; no errors |
 | `npm run typecheck` | Passed, no errors |
-| `npm test` | 12 files, 224 tests, all passed (about 0.8 s) |
+| `npm test` | 13 files, 242 tests, all passed (about 0.9 s) |
 | `npm run build` | Passed. `dist/index.html` 1.02 kB, CSS 10.96 kB, JS 316.94 kB (98 kB gzip) |
 | `npm run preview` | Served the build; used for every browser check below |
 | `npm run dev` | Started and served the app source; the browser checks were not repeated on it |
