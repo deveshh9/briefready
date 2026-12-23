@@ -43,8 +43,7 @@ selection 9, decide 14, prove-real 15, workspace 25, safety 54, edits 27, releas
 
 ## Browser checks on the production build
 
-All were performed on the built app, not by reading code.
-
+All were performed on the built app (the local production build served with npm run preview, unless stated), not by reading code.
 | Check | Result |
 |---|---|
 | Empty submit; whitespace-only submit | Rejected with "The box is empty or has only spaces. Paste a request to review it."; focus returns to the input; text kept |
@@ -89,17 +88,10 @@ All were performed on the built app, not by reading code.
 
 These were not executed. They are not claimed.
 
-- **Screen readers.** No test with NVDA, JAWS or VoiceOver. The live region, labels
-  and focus order were checked in the DOM only.
-- **Other browsers and devices.** Checks were in one Chromium-based browser, plus
-  headless Chrome for printing the first screen. Firefox, Safari, iOS and Android,
-  and a physical phone were not used. The 360 px layout was emulated.
-- **Printing a reviewed workspace.** Only the paste screen was printed. The print
-  rules for the workspace exist but were not looked at on paper.
-- **The live site.** Nothing is deployed. Clipboard behaviour depends on a secure
-  (HTTPS) context, which only a real deployment can confirm.
-- **Clipboard refusal by a real browser policy.** The refusal path was exercised by
-   simulating a rejected write, not by an actual permission prompt.
+- **Screen readers.** No test with NVDA, JAWS or VoiceOver. The live region, labels and focus order were checked in the DOM only.
+- **Other browsers and devices.** Checks were in one Chromium-based browser, plus headless Chrome for printing the first screen. Firefox, Safari, iOS and Android, and a physical phone were not used, so clipboard behaviour there was not checked either. The 360 px layout was emulated.
+- **Printing a reviewed workspace.** Only the paste screen was printed. The print rules for the workspace exist but were not looked at on paper.
+- **Clipboard refusal by a real browser policy.** The refusal path was exercised by simulating a rejected write, not by an actual permission prompt.
 - **People.** No user testing, interviews or feedback. No participant was recruited.
 
 Suggested procedure for the items above: open the deployed HTTPS site in a signed-out
